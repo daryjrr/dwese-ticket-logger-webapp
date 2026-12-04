@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -211,6 +212,7 @@ public class RegionController {
     /**
      * Elimina una región.
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteRegion(
             @RequestParam("id") Long id,
@@ -238,3 +240,4 @@ public class RegionController {
         return "redirect:/regions";
     }
 }
+

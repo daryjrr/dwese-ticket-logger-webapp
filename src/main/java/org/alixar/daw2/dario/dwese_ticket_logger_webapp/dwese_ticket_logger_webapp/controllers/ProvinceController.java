@@ -2,6 +2,7 @@ package org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_web
 
 import jakarta.validation.Valid;
 import org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_webapp.entities.Province;
+import org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_webapp.entities.ProvinceSpecifications;
 import org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_webapp.entities.Region;
 import org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_webapp.repositories.ProvinceRepository;
 import org.alixar.daw2.dario.dwese_ticket_logger_webapp.dwese_ticket_logger_webapp.repositories.RegionRepository;
@@ -9,13 +10,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -38,16 +44,29 @@ public class ProvinceController {
     }
 
     /**
-     * Lista todas las provincias.
+     * Lista todas las provincias con ordenación, paginación y filtrado.
      */
     @GetMapping
-    public String listProvinces(Model model, Locale locale) {
-        logger.info("Solicitando la lista de todas las provincias...");
-        List<Province> listProvinces = null;
+    public String listProvinces(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Long regionId,
+            @RequestParam(defaultValue = "name") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        logger.info("Listando provincias: name={}, regionId={}, sort={} {}, page={}",
+                name, regionId, sortField, sortDir, page);
+        Page<Province> pageProvinces = null;
 
         try {
-            listProvinces = provinceRepository.findAll();
-            logger.info("Se han cargado {} provincias.", listProvinces.size());
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Specification<Province> spec = ProvinceSpecifications.hasName(name)
+                    .and(ProvinceSpecifications.hasRegion(regionId));
+            pageProvinces = provinceRepository.findAll(spec, pageable);
+            model.addAttribute("listRegions", regionRepository.findAll());
+            logger.info("Se han cargado {} provincias.", pageProvinces.getNumberOfElements());
         } catch (DataAccessException e) {
             logger.error("Error al listar las provincias: {}", e.getMessage());
             model.addAttribute("errorMessage",
@@ -58,7 +77,11 @@ public class ProvinceController {
                     ));
         }
 
-        model.addAttribute("listProvinces", listProvinces);
+        model.addAttribute("pageProvinces", pageProvinces);
+        model.addAttribute("name", name);
+        model.addAttribute("regionId", regionId);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
         return "provinces/province";
     }
 
@@ -226,6 +249,7 @@ public class ProvinceController {
     /**
      * Elimina una provincia.
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteProvince(
             @RequestParam("id") Long id,
