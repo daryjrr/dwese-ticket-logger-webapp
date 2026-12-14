@@ -10,7 +10,7 @@ services:
       MARIADB_USER: ${DB_USER}
       MARIADB_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "8080:8080"
+      - "8080:8081"
 
     volumes:
       - db_data:/var/lib/mysql
