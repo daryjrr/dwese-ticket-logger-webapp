@@ -43,7 +43,7 @@ services:
       PMA_PORT: 3306
       PMA_ARBITRARY: 0
       UPLOAD_LIMIT: 128M
-     ports:
+    ports:
       - "8081:80"
 
 volumes:
