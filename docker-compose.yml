@@ -33,6 +33,19 @@ services:
     volumes:
       - app_uploads:/app/uploads
 
+  phpmyadmin:
+    image: phpmyadmin:latest
+    conatiner_name: ticket-logger-phpmyadmin
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 0
+      UPLOAD_LIMIT: 128M
+     ports:
+      - "8081:80"
+
 volumes:
   db_data:
   app_uploads:
