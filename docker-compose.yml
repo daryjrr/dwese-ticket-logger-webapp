@@ -35,7 +35,7 @@ services:
 
   phpmyadmin:
     image: phpmyadmin:latest
-    conatiner_name: ticket-logger-phpmyadmin
+    container_name: ticket-logger-phpmyadmin
     depends_on:
       - db
     environment:
